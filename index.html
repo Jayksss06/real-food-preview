@@ -10,11 +10,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
 
-  <!-- Swiper & Three.js -->
+  <!-- Swiper & Import Map (Three.js r160 + MindAR 1.2.5) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+        "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+      }
+    }
+  </script>
 
   <style>
     :root {
@@ -749,7 +756,7 @@
     .signature-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
+      gap: 22px;
     }
 
     .sig-card {
@@ -1141,7 +1148,7 @@
     }
 
     /* =====================================================================
-       SIMPLE, CLEAN AR / 3D MODAL
+       AR / 3D OVERLAY MODAL (MINDAR + THREE.JS)
        ===================================================================== */
     .modal-backdrop {
       position: fixed;
@@ -1194,7 +1201,7 @@
       gap: 12px;
       background: rgba(23, 18, 14, 0.92);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      z-index: 5;
+      z-index: 6;
     }
 
     .ar-dish-name {
@@ -1214,6 +1221,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .ar-pill {
@@ -1254,14 +1262,17 @@
       overflow: hidden;
     }
 
-    #cameraVideo {
+    /* Stacking context terisolasi agar <video> MindAR (z-index: -2) tidak tertutup background */
+    #mindarContainer {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      overflow: hidden;
       display: none;
       z-index: 1;
+      isolation: isolate;
+      background: #000000;
     }
 
     #threeContainer {
@@ -1277,14 +1288,15 @@
       top: 14px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 3;
-      background: rgba(18, 14, 11, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      z-index: 4;
+      background: rgba(18, 14, 11, 0.82);
+      border: 1px solid rgba(198, 161, 91, 0.35);
       padding: 6px 14px;
       border-radius: 999px;
       font-size: 12px;
       color: var(--ivory);
-      white-space: nowrap;
+      max-width: calc(100% - 28px);
+      text-align: center;
       display: none;
       pointer-events: none;
     }
@@ -1293,22 +1305,87 @@
       display: block;
     }
 
+    .ar-reticle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 66%;
+      max-width: 280px;
+      aspect-ratio: 2 / 3;
+      max-height: 68%;
+      transform: translate(-50%, -50%);
+      border: 1.5px dashed rgba(198, 161, 91, 0.78);
+      border-radius: 14px;
+      box-shadow: 0 0 0 9999px rgba(12, 9, 7, 0.28);
+      z-index: 3;
+      pointer-events: none;
+      display: none;
+    }
+
+    .ar-reticle.show {
+      display: block;
+    }
+
+    .ar-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(18, 14, 11, 0.62);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .ar-loader.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .ar-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(198, 161, 91, 0.24);
+      border-top-color: var(--gold-light);
+      animation: arSpin 0.8s linear infinite;
+    }
+
+    @keyframes arSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .ar-loader-text {
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      color: var(--ivory);
+      text-align: center;
+      padding: 0 16px;
+    }
+
     .ar-bottombar {
       position: absolute;
       bottom: 14px;
       left: 16px;
       right: 16px;
-      z-index: 4;
+      z-index: 5;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       pointer-events: none;
     }
 
     .ar-hint {
       font-size: 11.5px;
-      color: rgba(248, 244, 236, 0.6);
-      background: rgba(18, 14, 11, 0.65);
+      color: rgba(248, 244, 236, 0.78);
+      background: rgba(18, 14, 11, 0.72);
       padding: 6px 12px;
       border-radius: 999px;
     }
@@ -1327,13 +1404,13 @@
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
     }
 
-    /* Simple Clean Composition Drawer inside Modal */
+    /* Clean Slide-Up Composition Card */
     .comp-drawer {
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
-      z-index: 6;
+      z-index: 7;
       background: var(--card-light);
       color: var(--ink);
       border-top: 2px solid var(--gold);
@@ -1406,7 +1483,6 @@
       font-size: 12.5px;
     }
 
-    /* Standalone Quick Composition Modal (from Card button) */
     @media (max-width: 1024px) {
       .signature-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -1452,7 +1528,6 @@
         display: none !important;
       }
 
-      /* Sleek Fixed Luxury Bottom Navigation Bar for Mobile */
       .mobile-bottom-nav {
         display: grid;
         grid-template-columns: repeat(5, 1fr);
@@ -1596,6 +1671,10 @@
       .signature-grid,
       .comp-cols {
         grid-template-columns: 1fr;
+      }
+
+      .ar-sheet {
+        height: 82vh;
       }
     }
   </style>
@@ -1799,7 +1878,7 @@
           <span class="pillar-index">03 / Pengalaman</span>
           <h3>Eksplorasi Menu yang Nyaman</h3>
           <p>
-            Dilengkapi pratinjau visual 3D dan informasi komposisi transparan untuk membantu Anda
+            Dilengkapi pratinjau visual 3D/AR dan informasi komposisi transparan untuk membantu Anda
             mengenali porsi, rempah, dan alergen secara leluasa langsung dari meja Anda.
           </p>
         </article>
@@ -1943,41 +2022,49 @@
   </footer>
 
   <!-- =====================================================================
-       SIMPLE, CLEAN AR / 3D OVERLAY MODAL
+       AR / 3D OVERLAY MODAL (MINDAR 6-DOF + THREE.JS ORBIT VIEWER)
        ===================================================================== -->
   <div class="modal-backdrop" id="arModalBackdrop" onclick="if(event.target===this) closeARModal()">
     <div class="ar-sheet">
       <div class="ar-topbar">
         <div>
-          <span class="ar-dish-name" id="arModalDishTitle">Nasi Bakar Roa</span>
-          <span class="ar-dish-sub" id="arModalDishMeta">Rp 61.000</span>
+          <span class="ar-dish-name" id="arModalDishTitle">Pindai Buku Menu</span>
+          <span class="ar-dish-sub" id="arModalDishMeta"></span>
         </div>
 
         <div class="ar-top-actions">
-          <button class="ar-pill active" id="tabSimulation" onclick="switchARMode('simulation')">3D</button>
+          <button class="ar-pill active" id="tabSimulation" onclick="switchARMode('simulation')">Mode 3D</button>
           <button class="ar-pill" id="tabCamera" onclick="switchARMode('camera')">Kamera AR</button>
           <button class="ar-close" onclick="closeARModal()" aria-label="Tutup">&times;</button>
         </div>
       </div>
 
       <div class="ar-viewport">
-        <video id="cameraVideo" autoplay playsinline muted></video>
-        <canvas id="cvCanvas" width="16" height="16" style="display:none;"></canvas>
+        <!-- Container khusus MindAR (kamera + canvas AR 6-DoF) -->
+        <div id="mindarContainer"></div>
+
+        <!-- Container khusus Three.js OrbitControls (inspeksi 360°) -->
         <div id="threeContainer"></div>
 
-        <div class="ar-scan-guide" id="scanGuide">Arahkan kamera ke foto hidangan di buku menu</div>
+        <div class="ar-loader" id="arLoader">
+          <div class="ar-spinner"></div>
+          <span class="ar-loader-text" id="arLoaderText">Memuat model 3D...</span>
+        </div>
+
+        <div class="ar-reticle" id="arReticle"></div>
+        <div class="ar-scan-guide" id="scanGuide">Arahkan kamera ke halaman buku menu</div>
 
         <div class="ar-bottombar">
-          <span class="ar-hint">Geser untuk putar 360°</span>
+          <span class="ar-hint" id="arHint">Geser untuk putar 360°</span>
           <button class="ar-comp-btn" id="btnToggleComp" onclick="toggleCompDrawer()">
             Komposisi &amp; Alergen
           </button>
         </div>
 
-        <!-- Clean Simple Slide-Up Composition Card -->
+        <!-- Slide-Up Composition Card -->
         <div class="comp-drawer" id="compDrawer">
           <div class="comp-drawer-head">
-            <h4 id="compTitle">Nasi Bakar Roa</h4>
+            <h4 id="compTitle">Komposisi Sajian</h4>
             <button class="comp-close-btn" onclick="toggleCompDrawer(false)">Tutup</button>
           </div>
           <div class="comp-cols">
@@ -1999,206 +2086,435 @@
     </div>
   </div>
 
+  <!-- NON-MODULE FAIL-SAFE PRELOADER (tidak terblokir jika CDN / ES Module lambat atau gagal) -->
   <script>
+    (function () {
+      let preloaderClosed = false;
+
+      function hidePreloader() {
+        if (preloaderClosed) return;
+        preloaderClosed = true;
+        const preloader = document.getElementById('preloader');
+        if (preloader) preloader.classList.add('hidden');
+        document.querySelectorAll('.hero .reveal').forEach(el => el.classList.add('visible'));
+      }
+
+      if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        setTimeout(hidePreloader, 550);
+      } else {
+        document.addEventListener('DOMContentLoaded', () => setTimeout(hidePreloader, 550), { once: true });
+      }
+
+      // Fail-safe maksimal 2.5 detik
+      setTimeout(hidePreloader, 2500);
+    })();
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { MindARThree } from 'mindar-image-three';
+
+    // =========================================================================
+    // KONFIGURASI TARGET MINDAR (.mind)
+    // PENTING: Urutan ID di bawah WAJIB identik dengan urutan gambar saat
+    // dikompilasi ke ./assets/targets/remboelan.mind
+    // =========================================================================
+    const TARGET_MIND_URL = './assets/targets/remboelan.mind';
+
+    const TARGET_DISH_IDS = [
+      'Ikan_Saus_Mangga',     // targetIndex 0
+      'Sate_Sambal_Matah',    // targetIndex 1
+      'Tahu_Walik',           // targetIndex 2
+      'Tempe_Mendoan',        // targetIndex 3
+      'Ayam_Penyet_Cobek',    // targetIndex 4
+      'Baso_Bakar',           // targetIndex 5
+      'Cireng_Parahyangan',   // targetIndex 6
+      'Cumi_Sambal',          // targetIndex 7
+    ];
+
     // =========================================================================
     // DATA MENU & GALLERY+ REMBOELAN
     // =========================================================================
     const REMBOELAN_GALLERY_MENU = {
-      'Nasi Bakar': ['assets/images/nasi_bakar_1.jpg', 'assets/images/nasi_bakar_2.jpg'],
-      'Nasi Campur': [
-        'assets/images/nasi_campur_1.jpg',
-        'assets/images/nasi_campur_2.jpg',
-        'https://menu.remboelan.com/images/menu/1794237495.jpg',
-        'https://menu.remboelan.com/images/menu/1794237502.jpg'
+      "Cobekan dan Bistik": [
+        "https://menu.remboelan.com/images/menu/1794238148.jpg",
+        "https://menu.remboelan.com/images/menu/1794238162.jpg",
+        "https://menu.remboelan.com/images/menu/1794238178.jpg",
+        "https://menu.remboelan.com/images/menu/1794238261.jpg",
+        "https://menu.remboelan.com/images/menu/1794238289.jpg"
       ],
-      'Promotion': [
-        'https://menu.remboelan.com/images/menu/1794237173.jpg',
-        'https://menu.remboelan.com/images/menu/1794237162.jpg',
-        'https://menu.remboelan.com/images/menu/1784527734.jpg'
+      "Seafood": [
+        "https://menu.remboelan.com/images/menu/1794237845.jpg",
+        "https://menu.remboelan.com/images/menu/1794237854.jpg",
+        "https://menu.remboelan.com/images/menu/1794237864.jpg",
+        "https://menu.remboelan.com/images/menu/1794237875.jpg",
+        "https://menu.remboelan.com/images/menu/1794237882.jpg",
+        "https://menu.remboelan.com/images/menu/1794237891.jpg",
+        "https://menu.remboelan.com/images/menu/1794237898.jpg",
+        "https://menu.remboelan.com/images/menu/1794237906.jpg",
+        "https://menu.remboelan.com/images/menu/1794237919.jpg",
+        "https://menu.remboelan.com/images/menu/1794237927.jpg",
+        "https://menu.remboelan.com/images/menu/1794237934.jpg",
+        "https://menu.remboelan.com/images/menu/1794237941.jpg"
       ],
-      'Hantaran': [
-        'https://menu.remboelan.com/images/menu/1794237193.jpg',
-        'https://menu.remboelan.com/images/menu/1794237211.jpg',
-        'https://menu.remboelan.com/images/menu/1794237224.jpg'
+      "Aneka Sate": [
+        "https://menu.remboelan.com/images/menu/1794237374.jpg",
+        "https://menu.remboelan.com/images/menu/1794237381.jpg"
       ],
-      'Appetizers': [
-        'https://menu.remboelan.com/images/menu/1794237269.jpg',
-        'https://menu.remboelan.com/images/menu/1794237306.jpg',
-        'https://menu.remboelan.com/images/menu/1794237313.jpg'
+      "Appetizers": [
+        "https://menu.remboelan.com/images/menu/1794237269.jpg",
+        "https://menu.remboelan.com/images/menu/1794237306.jpg",
+        "https://menu.remboelan.com/images/menu/1794237313.jpg",
+        "https://menu.remboelan.com/images/menu/1794237321.jpg",
+        "https://menu.remboelan.com/images/menu/1794237330.jpg"
       ],
-      'Aneka Sate': [
-        'https://menu.remboelan.com/images/menu/1794237374.jpg',
-        'https://menu.remboelan.com/images/menu/1794237381.jpg'
+      "Promotion": [
+        "https://menu.remboelan.com/images/menu/1794237173.jpg",
+        "https://menu.remboelan.com/images/menu/1794237162.jpg",
+        "https://menu.remboelan.com/images/menu/1784527734.jpg"
       ],
-      'Bakulan': [
-        'https://menu.remboelan.com/images/menu/1794237406.jpg',
-        'https://menu.remboelan.com/images/menu/1794237411.jpg',
-        'https://menu.remboelan.com/images/menu/1794237417.jpg'
+      "Hantaran": [
+        "https://menu.remboelan.com/images/menu/1794237193.jpg",
+        "https://menu.remboelan.com/images/menu/1794237211.jpg",
+        "https://menu.remboelan.com/images/menu/1794237224.jpg",
+        "https://menu.remboelan.com/images/menu/1732991342.jpg"
       ],
-      'Rice And Noodle': [
-        'https://menu.remboelan.com/images/menu/1794237579.jpg',
-        'https://menu.remboelan.com/images/menu/1794237586.jpg',
-        'https://menu.remboelan.com/images/menu/1794237594.jpg'
+      "Festival": [
+        "https://menu.remboelan.com/images/menu/1796093914.jpg",
+        "https://menu.remboelan.com/images/menu/1796093929.jpg",
+        "https://menu.remboelan.com/images/menu/1796093946.jpg",
+        "https://menu.remboelan.com/images/menu/1796093958.jpg"
       ],
-      'Soup': [
-        'https://menu.remboelan.com/images/menu/1794237706.jpg',
-        'https://menu.remboelan.com/images/menu/1794237722.jpg'
+      "Bakulan": [
+        "https://menu.remboelan.com/images/menu/1794237406.jpg",
+        "https://menu.remboelan.com/images/menu/1794237411.jpg",
+        "https://menu.remboelan.com/images/menu/1794237417.jpg",
+        "https://menu.remboelan.com/images/menu/1794237422.jpg"
       ],
-      'Aneka Sei Sapi': [
-        'https://menu.remboelan.com/images/menu/1794237776.jpg',
-        'https://menu.remboelan.com/images/menu/1794237789.jpg'
+      "Nasi Bakar": [
+        "https://menu.remboelan.com/images/menu/1794237459.jpg",
+        "https://menu.remboelan.com/images/menu/1794237472.jpg"
       ],
-      'Seafood': [
-        'https://menu.remboelan.com/images/menu/1794237845.jpg',
-        'https://menu.remboelan.com/images/menu/1794237854.jpg'
+      "Nasi Campur": [
+        "https://menu.remboelan.com/images/menu/1794237482.jpg",
+        "https://menu.remboelan.com/images/menu/1794237489.jpg",
+        "https://menu.remboelan.com/images/menu/1794237495.jpg",
+        "https://menu.remboelan.com/images/menu/1794237502.jpg"
       ],
-      'Beef': [
-        'https://menu.remboelan.com/images/menu/1794238041.jpg',
-        'https://menu.remboelan.com/images/menu/1794238052.jpg'
+      "Rice And Noodle": [
+        "https://menu.remboelan.com/images/menu/1794237579.jpg",
+        "https://menu.remboelan.com/images/menu/1794237586.jpg",
+        "https://menu.remboelan.com/images/menu/1794237594.jpg",
+        "https://menu.remboelan.com/images/menu/1794237601.jpg",
+        "https://menu.remboelan.com/images/menu/1794237608.jpg",
+        "https://menu.remboelan.com/images/menu/1794237615.jpg",
+        "https://menu.remboelan.com/images/menu/1794237654.jpg",
+        "https://menu.remboelan.com/images/menu/1794237661.jpg"
       ],
-      'Cobekan dan Bistik': [
-        'https://menu.remboelan.com/images/menu/1794238148.jpg',
-        'https://menu.remboelan.com/images/menu/1794238162.jpg'
+      "Soup": [
+        "https://menu.remboelan.com/images/menu/1794237706.jpg",
+        "https://menu.remboelan.com/images/menu/1794237722.jpg",
+        "https://menu.remboelan.com/images/menu/1794237728.jpg",
+        "https://menu.remboelan.com/images/menu/1794237734.jpg",
+        "https://menu.remboelan.com/images/menu/1794237741.jpg",
+        "https://menu.remboelan.com/images/menu/1794237749.jpg"
       ],
-      'Ayam': [
-        'https://menu.remboelan.com/images/menu/1794238396.jpg',
-        'https://menu.remboelan.com/images/menu/1794238407.jpg'
+      "Aneka Sei Sapi": [
+        "https://menu.remboelan.com/images/menu/1794237776.jpg",
+        "https://menu.remboelan.com/images/menu/1794237789.jpg"
       ],
-      'Vegetables and Vegetarian': [
-        'https://menu.remboelan.com/images/menu/1794238666.jpg',
-        'https://menu.remboelan.com/images/menu/1794238695.jpg'
+      "Beef": [
+        "https://menu.remboelan.com/images/menu/1794238041.jpg",
+        "https://menu.remboelan.com/images/menu/1794238052.jpg",
+        "https://menu.remboelan.com/images/menu/1794238074.jpg",
+        "https://menu.remboelan.com/images/menu/1794238085.jpg",
+        "https://menu.remboelan.com/images/menu/1794238100.jpg"
       ],
-      'Shirataki': [
-        'https://menu.remboelan.com/images/menu/1794238924.jpg',
-        'https://menu.remboelan.com/images/menu/1794238941.jpg'
+      "Ayam": [
+        "https://menu.remboelan.com/images/menu/1794238396.jpg",
+        "https://menu.remboelan.com/images/menu/1794238407.jpg",
+        "https://menu.remboelan.com/images/menu/1794238416.jpg",
+        "https://menu.remboelan.com/images/menu/1794238424.jpg",
+        "https://menu.remboelan.com/images/menu/1794238434.jpg",
+        "https://menu.remboelan.com/images/menu/1794238446.jpg",
+        "https://menu.remboelan.com/images/menu/1794238595.jpg",
+        "https://menu.remboelan.com/images/menu/1794238536.jpg"
       ],
-      'Tea Time': [
-        'https://menu.remboelan.com/images/menu/1794239062.jpg',
-        'https://menu.remboelan.com/images/menu/1794239068.jpg'
+      "Vegetables and Vegetarian": [
+        "https://menu.remboelan.com/images/menu/1794238666.jpg",
+        "https://menu.remboelan.com/images/menu/1794238695.jpg",
+        "https://menu.remboelan.com/images/menu/1794238708.jpg",
+        "https://menu.remboelan.com/images/menu/1794238716.jpg",
+        "https://menu.remboelan.com/images/menu/1794238725.jpg",
+        "https://menu.remboelan.com/images/menu/1794238732.jpg",
+        "https://menu.remboelan.com/images/menu/1794238742.jpg",
+        "https://menu.remboelan.com/images/menu/1794238758.jpg",
+        "https://menu.remboelan.com/images/menu/1794238886.jpg"
       ],
-      'Camilan': [
-        'https://menu.remboelan.com/images/menu/1794239151.jpg',
-        'https://menu.remboelan.com/images/menu/1794239158.jpg'
+      "Shirataki": [
+        "https://menu.remboelan.com/images/menu/1794238924.jpg",
+        "https://menu.remboelan.com/images/menu/1794238941.jpg",
+        "https://menu.remboelan.com/images/menu/1794238980.jpg"
       ],
-      'Aneka Es': [
-        'https://menu.remboelan.com/images/menu/1794239239.jpg',
-        'https://menu.remboelan.com/images/menu/1794239245.jpg'
+      "Tea Time": [
+        "https://menu.remboelan.com/images/menu/1794239062.jpg",
+        "https://menu.remboelan.com/images/menu/1794239068.jpg",
+        "https://menu.remboelan.com/images/menu/1794239105.jpg",
+        "https://menu.remboelan.com/images/menu/1794239113.jpg"
       ],
-      'Coffee': [
-        'https://menu.remboelan.com/images/menu/1794239399.jpg',
-        'https://menu.remboelan.com/images/menu/1794239409.jpg'
+      "Camilan": [
+        "https://menu.remboelan.com/images/menu/1794239151.jpg",
+        "https://menu.remboelan.com/images/menu/1794239158.jpg",
+        "https://menu.remboelan.com/images/menu/1794239162.jpg",
+        "https://menu.remboelan.com/images/menu/1794239167.jpg",
+        "https://menu.remboelan.com/images/menu/1794239172.jpg",
+        "https://menu.remboelan.com/images/menu/1794239179.jpg",
+        "https://menu.remboelan.com/images/menu/1794239188.jpg",
+        "https://menu.remboelan.com/images/menu/1794239197.jpg",
+        "https://menu.remboelan.com/images/menu/1794239204.jpg",
+        "https://menu.remboelan.com/images/menu/1794239212.jpg"
       ],
-      'Aneka Es Kelapa': [
-        'https://menu.remboelan.com/images/menu/1794239440.jpg',
-        'https://menu.remboelan.com/images/menu/1794239454.jpg'
+      "Aneka Es": [
+        "https://menu.remboelan.com/images/menu/1794239239.jpg",
+        "https://menu.remboelan.com/images/menu/1794239245.jpg",
+        "https://menu.remboelan.com/images/menu/1794239252.jpg",
+        "https://menu.remboelan.com/images/menu/1794239258.jpg",
+        "https://menu.remboelan.com/images/menu/1794239265.jpg",
+        "https://menu.remboelan.com/images/menu/1794239274.jpg",
+        "https://menu.remboelan.com/images/menu/1794239281.jpg",
+        "https://menu.remboelan.com/images/menu/1794239295.jpg",
+        "https://menu.remboelan.com/images/menu/1794239302.jpg",
+        "https://menu.remboelan.com/images/menu/1794239309.jpg"
       ],
-      'Tradisional': [
-        'https://menu.remboelan.com/images/menu/1794239507.jpg',
-        'https://menu.remboelan.com/images/menu/1794239517.jpg'
+      "Coffee": [
+        "https://menu.remboelan.com/images/menu/1794239399.jpg",
+        "https://menu.remboelan.com/images/menu/1794239409.jpg",
+        "https://menu.remboelan.com/images/menu/1794239419.jpg",
+        "https://menu.remboelan.com/images/menu/1794239428.jpg"
       ],
-      'Aneka Minuman': [
-        'https://menu.remboelan.com/images/menu/1794239555.jpg',
-        'https://menu.remboelan.com/images/menu/1794239563.jpg'
+      "Aneka Es Kelapa": [
+        "https://menu.remboelan.com/images/menu/1794239440.jpg",
+        "https://menu.remboelan.com/images/menu/1794239454.jpg"
+      ],
+      "Tradisional": [
+        "https://menu.remboelan.com/images/menu/1794239507.jpg",
+        "https://menu.remboelan.com/images/menu/1794239517.jpg",
+        "https://menu.remboelan.com/images/menu/1794239528.jpg",
+        "https://menu.remboelan.com/images/menu/1794239539.jpg"
+      ],
+      "Aneka Minuman": [
+        "https://menu.remboelan.com/images/menu/1794239555.jpg",
+        "https://menu.remboelan.com/images/menu/1794239563.jpg",
+        "https://menu.remboelan.com/images/menu/1794239572.jpg"
       ]
     };
 
     const MENU_DATA = {
-      nasi_bakar_roa: {
-        id: 'nasi_bakar_roa',
-        name: 'Nasi Bakar Roa',
-        category: 'Nasi Bakar',
-        price: 'Rp 61.000',
-        portion: '±380g',
-        desc: 'Nasi gurih beraroma serai dalam balutan daun pisang bakar, berisi suwiran ikan roa asap khas Manado dan Sambal Roa.',
-        targetImg: 'assets/images/target_nasi_bakar_roa.jpg',
-        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794237459.jpg',
+      Ayam_Penyet_Cobek: {
+        id: 'Ayam_Penyet_Cobek',
+        name: 'Cobekan Ayam Sambal Tempong Banyuwangi',
+        shortName: 'Cobekan Ayam Tempong',
+        category: 'Cobekan & Ayam',
+        price: 'Rp 66.000',
+        portion: '±360g',
+        desc: 'Ayam goreng gurih disajikan di atas cobek batu bersama sambal tempong khas Banyuwangi, tumis kangkung, petai, dan lalapan segar.',
+        modelUrl: 'assets/models/Ayam_Penyet_Cobek.glb',
+        targetImg: 'assets/images/target_cobekan_ayam_tempong.jpg',
+        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794238178.jpg',
         mainIngredients: [
-          'Nasi pulen berbumbu serai (220g)',
-          'Suwiran ikan roa asap Manado (75g)',
-          'Daun kemangi segar & cabai rawit',
-          'Pendamping Sambal Roa & lalapan'
+          'Paha ayam goreng bumbu rempah gurih (180g)',
+          'Sambal tempong segar ulek di atas cobek batu',
+          'Tumis kangkung & biji petai segar',
+          'Selada keriting, irisan timun, kemangi & jeruk limau'
         ],
         hiddenSpices: [
-          'Serai, daun jeruk purut & daun salam',
-          'Bawang merah, bawang putih & jahe',
-          'Minyak kelapa & kaldu gurih (tanpa santan)'
+          'Bumbu ungkep kunyit, ketumbar, lengkuas & bawang putih',
+          'Sambal tempong cabai rawit merah, tomat ranti & terasi udang bakar',
+          'Tumisan bawang putih & saus tiram pada kangkung'
         ],
-        allergen: 'Ikan Laut (Roa Asap)',
-        spice: 'Pedas Rempah (4/5)'
+        allergen: 'Terasi Udang, Saus Tiram (Seafood), Kemiri',
+        spice: 'Pedas Tempong (4/5)'
       },
-      nasi_langgi: {
-        id: 'nasi_langgi',
-        name: 'Nasi Langgi',
-        category: 'Nasi Campur',
-        price: 'Rp 57.000',
-        portion: '±420g',
-        desc: 'Nasi rempah Jawa disajikan dengan kering tempe karamel, oseng soun, ayam suwir bumbu, perkedel, telur pindang, dan serundeng.',
-        targetImg: 'assets/images/target_nasi_langgi.jpg',
-        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794237489.jpg',
+      Ikan_Saus_Mangga: {
+        id: 'Ikan_Saus_Mangga',
+        name: 'Gurame Saus Mangga Muda Midodari',
+        shortName: 'Gurame Saus Mangga',
+        category: 'Seafood',
+        price: 'Rp 142.000',
+        portion: '±550g',
+        desc: 'Fillet ikan gurame goreng krispi tersaji utuh di atas kerangka renyah, disiram serutan mangga muda, wortel, tauge, dan saus asam manis pedas.',
+        modelUrl: 'assets/models/Ikan_Saus_Mangga.glb',
+        targetImg: 'assets/images/target_gurame_saus_mangga.jpg',
+        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794237882.jpg',
         mainIngredients: [
-          'Nasi gurih rempah Jawa (200g)',
-          'Ayam suwir bumbu & telur pindang',
-          'Kering tempe, perkedel & oseng soun',
-          'Tumis buncis & serundeng kelapa'
+          'Fillet ikan gurame goreng balut tepung krispi (320g)',
+          'Kerangka ikan gurame goreng renyah sebagai alas saji',
+          'Serutan mangga muda segar, wortel & tauge iris',
+          'Siraman saus asam manis pedas khas Remboelan'
         ],
         hiddenSpices: [
-          'Santan encer, lengkuas & daun salam',
-          'Kemiri sangrai, ketumbar & gula jawa',
-          'Kecap kedelai & sambal terasi terpisah'
+          'Adonan tepung bumbu renyah & bawang putih halus',
+          'Saus mangga dari gula aren, cuka, cabai merah & perasan jeruk nipis',
+          'Tambahan kecap ikan gurih pada kuah saus'
         ],
-        allergen: 'Telur, Kedelai, Kemiri, Santan, Terasi',
-        spice: 'Gurih Manis (2/5)'
+        allergen: 'Ikan Air Tawar (Gurame), Gluten (Tepung), Kecap Ikan',
+        spice: 'Asam Pedas Segar (3/5)'
       },
-      nasi_berkat: {
-        id: 'nasi_berkat',
-        name: 'Nasi Berkat',
-        category: 'Nasi Campur',
-        price: 'Rp 58.000',
-        portion: '±450g',
-        desc: 'Sajian rijsttafel nasi putih dan nasi kuning dengan empal sapi suwir, urap sayur kelapa, kering tempe, ikan asin, dan acar.',
-        targetImg: 'assets/images/target_nasi_berkat.jpg',
-        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794237482.jpg',
+      Cumi_Sambal: {
+        id: 'Cumi_Sambal',
+        name: 'Cumi Sambal Plecing Mataram',
+        shortName: 'Cumi Sambal Plecing',
+        category: 'Seafood',
+        price: 'Rp 95.000',
+        portion: '±290g',
+        desc: 'Tumisan potongan daging dan tentakel cumi segar berpadu sambal plecing khas Lombok, daun kemangi, dan perasan jeruk limau.',
+        modelUrl: 'assets/models/Cumi_Sambal.glb',
+        targetImg: 'assets/images/target_cumi_plecing.jpg',
+        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794237906.jpg',
         mainIngredients: [
-          'Nasi putih & nasi kuning kunyit (200g)',
-          'Empal daging sapi suwir & telur iris',
-          'Urap sayur kelapa & oseng tahu tempe',
-          'Kering tempe, ikan asin & acar segar'
+          'Potongan daging badan & tentakel cumi segar (190g)',
+          'Sambal plecing merah ulek khas Mataram',
+          'Daun kemangi segar & irisan jeruk limau',
+          'Disajikan hangat di atas piring keramik'
         ],
         hiddenSpices: [
-          'Santan kelapa, kunyit & daun pandan',
-          'Ketumbar, kemiri & gula aren pada empal',
-          'Bumbu urap kencur & terasi udang'
+          'Sambal plecing cabai merah keriting, cabai rawit, tomat & bawang putih',
+          'Terasi udang bakar khas Lombok & irisan daun jeruk purut',
+          'Sedikit gula merah & perasan jeruk limau penyeimbang rasa'
         ],
-        allergen: 'Ikan Asin, Terasi, Telur, Kedelai, Santan',
-        spice: 'Sedang (2/5)'
+        allergen: 'Seafood / Moluska (Cumi-cumi), Terasi Udang',
+        spice: 'Pedas Gurih (4/5)'
       },
-      nasi_bakar_ayam: {
-        id: 'nasi_bakar_ayam',
-        name: 'Nasi Bakar Ayam Asap',
-        category: 'Nasi Bakar',
-        price: 'Rp 58.000',
-        portion: '±390g',
-        desc: 'Nasi gurih serai dibungkus daun pisang panggang, berisi suwiran ayam asap berbumbu kuning, kemangi segar, dan cabai merah.',
-        targetImg: 'assets/images/target_nasi_bakar_ayam.jpg',
-        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794237472.jpg',
+      Sate_Sambal_Matah: {
+        id: 'Sate_Sambal_Matah',
+        name: 'Sate Sambal Matah Uluwatu',
+        shortName: 'Sate Sambal Matah',
+        category: 'Aneka Sate',
+        price: 'Rp 62.000',
+        portion: '±280g',
+        desc: 'Pilihan sate ayam/sapi bakar berbumbu rempah di atas piring keramik perahu dengan taburan melimpah sambal matah Bali dan jeruk limau.',
+        modelUrl: 'assets/models/Sate_Sambal_Matah.glb',
+        targetImg: 'assets/images/target_sate_sambal_matah.jpg',
+        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794237374.jpg',
         mainIngredients: [
-          'Nasi gurih berbumbu serai (220g)',
-          'Suwiran ayam asap bumbu kuning (85g)',
-          'Daun kemangi segar & cabai merah iris',
-          'Lalapan segar & sambal pendamping'
+          'Potongan daging sate bakar tusuk bambu (Ayam Rp 62rb / Sapi Rp 73rb)',
+          'Taburan sambal matah segar khas Bali',
+          'Alas minyak kelapa aromatik hangat',
+          'Potongan jeruk limau segar'
         ],
         hiddenSpices: [
-          'Serai, lengkuas, daun salam & kaldu ayam',
-          'Kunyit, kemiri sangrai, ketumbar & jahe',
-          'Sambal pendamping mengandung terasi'
+          'Marinasi bawang putih, ketumbar, gula merah & kecap manis',
+          'Irisan bawang merah mentah, serai muda, daun jeruk purut & cabai rawit',
+          'Terasi udang bakar halus & minyak kelapa panas'
         ],
-        allergen: 'Kemiri & Terasi (pada Sambal)',
-        spice: 'Ringan (2/5)'
+        allergen: 'Terasi Udang (Sambal Matah), Kedelai (Marinasi)',
+        spice: 'Pedas Segar Bali (4/5)'
+      },
+      Tahu_Walik: {
+        id: 'Tahu_Walik',
+        name: 'Tahu Walik Banyuwangi',
+        shortName: 'Tahu Walik',
+        category: 'Appetizers',
+        price: 'Rp 48.000',
+        portion: '±220g',
+        desc: 'Tahu pong dibalik dan digoreng ekstra renyah dengan isian adonan aci daging ayam gurih, tersaji di wadah anyaman bambu beralas daun pisang.',
+        modelUrl: 'assets/models/Tahu_Walik.glb',
+        targetImg: 'assets/images/target_tahu_walik.jpg',
+        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794237313.jpg',
+        mainIngredients: [
+          'Potongan tahu pong dibalik goreng renyah (6–8 potong)',
+          'Isian adonan tepung tapioka (aci) & pasta daging ayam gurih',
+          'Disajikan hangat di atas wadah bambu beralas daun pisang'
+        ],
+        hiddenSpices: [
+          'Bawang putih halus, irisan daun bawang & merica putih',
+          'Kaldu ayam gurih & sedikit putih telur sebagai pengikat isian',
+          'Saus cocolan kecap cabai pedas manis terpisah'
+        ],
+        allergen: 'Kedelai (Tahu), Telur, Tepung Tapioka',
+        spice: 'Gurih Ringan (1/5 — Saus Terpisah)'
+      },
+      Tempe_Mendoan: {
+        id: 'Tempe_Mendoan',
+        name: 'Tempe Mendoan Bumi Baturaden',
+        shortName: 'Tempe Mendoan',
+        category: 'Appetizers',
+        price: 'Rp 37.000',
+        portion: '±240g',
+        desc: 'Lembaran tempe iris tipis berbalut adonan tepung daun bawang khas Banyumas yang digoreng lembut, dilengkapi mangkuk sambal kecap & cabai rawit.',
+        modelUrl: 'assets/models/Tempe_Mendoan.glb',
+        targetImg: 'assets/images/target_tempe_mendoan.jpg',
+        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794237330.jpg',
+        mainIngredients: [
+          'Lembaran tempe kedelai iris tipis goreng setengah kering (mendo)',
+          'Balutan tepung renyah lembut bertabur daun bawang',
+          'Mangkuk kaca sambal kecap manis, cabai merah & bawang merah iris',
+          'Cabai rawit hijau utuh di atas piring rotan beralas daun pisang'
+        ],
+        hiddenSpices: [
+          'Campuran tepung terigu & tepung beras',
+          'Bumbu halus ketumbar sangrai, kunyit, kencur & bawang putih',
+          'Kecap manis kedelai hitam dengan potongan cabai rawit'
+        ],
+        allergen: 'Kedelai (Tempe & Kecap), Gluten (Tepung Terigu)',
+        spice: 'Manis Gurih (2/5 — Cabai Terpisah)'
+      },
+      Baso_Bakar: {
+        id: 'Baso_Bakar',
+        name: 'Bakso Bakar Candi Malang',
+        shortName: 'Bakso Bakar Malang',
+        category: 'Appetizers',
+        price: 'Rp 37.000',
+        portion: '±210g',
+        desc: 'Sate bakso daging sapi panggang berlumur bumbu kecap manis karamel atau saus pedas manis khas Malang (2 tusuk) di atas daun pisang.',
+        modelUrl: 'assets/models/Baso_Bakar.glb',
+        targetImg: 'assets/images/target_baso_bakar.jpg',
+        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794237330.jpg',
+        mainIngredients: [
+          'Sate bakso daging sapi bakar tusuk bambu (2 tusuk)',
+          'Olesan bumbu bakar karamel & serpihan cabai bawang',
+          'Disajikan hangat di atas piring keramik beralas daun pisang'
+        ],
+        hiddenSpices: [
+          'Kecap manis kedelai & margarin olesan panggang',
+          'Bumbu halus bawang putih, bawang merah, cabai & merica',
+          'Saus pedas manis asam khas Malang & kaldu daging sapi'
+        ],
+        allergen: 'Kedelai (Kecap Manis), Gluten / Tepung Tapioka (Bakso)',
+        spice: 'Manis Pedas Bakar (2/5)'
+      },
+      Cireng_Parahyangan: {
+        id: 'Cireng_Parahyangan',
+        name: 'Cireng Parahyangan Sambal Rujak',
+        shortName: 'Cireng Parahyangan',
+        category: 'Appetizers',
+        price: 'Rp 32.000',
+        portion: '±230g',
+        desc: 'Aci goreng berbumbu rempah renyah di luar dan kenyal di dalam, tersaji di wadah anyaman bambu bersama mangkuk kaca sambal rujak pedas asam manis.',
+        modelUrl: 'assets/models/Cireng_Parahyangan.glb',
+        targetImg: 'assets/images/target_cireng_parahyangan.jpg',
+        fallbackUrl: 'https://menu.remboelan.com/images/menu/1794237321.jpg',
+        mainIngredients: [
+          'Potongan cireng tepung tapioka berbumbu goreng krispi',
+          'Mangkuk kaca sambal rujak kental pedas asam manis',
+          'Wadah anyaman bambu beralas daun pisang & tatakan kayu'
+        ],
+        hiddenSpices: [
+          'Bawang putih halus, daun bawang iris, ketumbar & kaldu gurih pada adonan',
+          'Sambal rujak dari gula merah, asam jawa, cabai rawit & garam',
+          'Kacang tanah sangrai halus & sedikit terasi bakar pada sambal'
+        ],
+        allergen: 'Kacang Tanah & Terasi Udang (pada Sambal Rujak)',
+        spice: 'Pedas Asam Manis (3/5 — Sambal Terpisah)'
       }
     };
 
     // =========================================================================
-    // UI ANIMATIONS: PRELOADER, STICKY HEADER, SCROLL PROGRESS, REVEALS, COUNTERS
+    // UI ANIMATIONS: STICKY HEADER, SCROLL PROGRESS, REVEALS, COUNTERS
     // =========================================================================
     function updateMobileBottomNavActive() {
       const sections = ['tentang', 'hidangan', 'buku-menu', 'lokasi'];
@@ -2215,13 +2531,6 @@
       });
     }
 
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        document.getElementById('preloader').classList.add('hidden');
-        document.querySelectorAll('.hero .reveal').forEach(el => el.classList.add('visible'));
-      }, 550);
-    });
-
     window.addEventListener('scroll', () => {
       const scrollY = window.scrollY;
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
@@ -2232,7 +2541,6 @@
       header.classList.toggle('scrolled', scrollY > 60);
       updateMobileBottomNavActive();
 
-      // Subtle parallax on floating story image
       const floatImg = document.getElementById('parallaxFloatImg');
       if (floatImg && window.innerWidth > 900) {
         const rect = floatImg.parentElement.getBoundingClientRect();
@@ -2255,7 +2563,6 @@
 
       document.querySelectorAll('.reveal:not(.hero .reveal)').forEach(el => revealObserver.observe(el));
 
-      // Animated Number Counters
       let counted = false;
       const statsRow = document.getElementById('statsCounterRow');
       if (statsRow) {
@@ -2289,17 +2596,17 @@
       const grid = document.getElementById('signatureGrid');
       grid.innerHTML = '';
       Object.values(MENU_DATA).forEach((item, idx) => {
-        const delayClass = idx > 0 ? `reveal-delay-${Math.min(idx, 3)}` : '';
+        const delayClass = idx % 4 > 0 ? `reveal-delay-${Math.min(idx % 4, 3)}` : '';
         const card = document.createElement('article');
         card.className = `sig-card reveal ${delayClass}`;
         card.innerHTML = `
           <div class="sig-img-wrap">
-            <img src="${item.targetImg}" onerror="this.src='${item.fallbackUrl}'" alt="${item.name}" />
+            <img src="${item.targetImg}" onerror="this.src='${item.fallbackUrl}'" alt="${item.name}" loading="lazy" />
             <span class="sig-cat-pill">${item.category}</span>
           </div>
           <div class="sig-body">
             <div class="sig-title-row">
-              <h3 class="sig-title">${item.name}</h3>
+              <h3 class="sig-title">${item.shortName}</h3>
               <span class="sig-price">${item.price}</span>
             </div>
             <p class="sig-desc">${item.desc}</p>
@@ -2343,29 +2650,40 @@
       const urls = REMBOELAN_GALLERY_MENU[categoryName] || [];
 
       const pageDishMap = {
-        'Nasi Bakar': ['nasi_bakar_roa', 'nasi_bakar_ayam'],
-        'Nasi Campur': ['nasi_berkat', 'nasi_langgi']
+        'Cobekan dan Bistik': { 2: ['Ayam_Penyet_Cobek'] },
+        'Seafood': { 4: ['Ikan_Saus_Mangga'], 7: ['Cumi_Sambal'] },
+        'Aneka Sate': { 0: ['Sate_Sambal_Matah'] },
+        'Appetizers': { 2: ['Tahu_Walik'], 3: ['Cireng_Parahyangan'], 4: ['Tempe_Mendoan', 'Baso_Bakar'] }
       };
 
       urls.forEach((url, index) => {
-        const mappedDish = pageDishMap[categoryName] ? pageDishMap[categoryName][index] : null;
+        const mappedDishes = pageDishMap[categoryName] ? (pageDishMap[categoryName][index] || []) : [];
+        const linksHtml = mappedDishes.map(id => {
+          const label = mappedDishes.length > 1 ? `3D: ${MENU_DATA[id].shortName}` : 'Pratinjau 3D';
+          return `<button class="slide-ar-link" onclick="openARModal('${id}', 'simulation', false)">${label}</button>`;
+        }).join('');
         const slide = document.createElement('div');
         slide.className = 'swiper-slide';
         slide.innerHTML = `
           <div class="slide-image-wrap">
-            <img src="${url}" alt="${categoryName} Halaman ${index + 1}" />
+            <img src="${url}" alt="${categoryName} Halaman ${index + 1}" loading="lazy" />
           </div>
           <div class="slide-caption">
             <span>${categoryName} &mdash; Hal. ${index + 1}</span>
-            ${mappedDish ? `<button class="slide-ar-link" onclick="openARModal('${mappedDish}', 'simulation', false)">Pratinjau 3D</button>` : ''}
+            ${linksHtml ? `<span style="display:inline-flex; gap:10px; flex-wrap:wrap;">${linksHtml}</span>` : ''}
           </div>
         `;
         wrapper.appendChild(slide);
       });
 
+      if (typeof window.Swiper === 'undefined') {
+        console.warn('Swiper gagal dimuat dari CDN.');
+        return;
+      }
+
       if (menuSwiper) menuSwiper.destroy(true, true);
 
-      menuSwiper = new Swiper('#swiperMenu', {
+      menuSwiper = new window.Swiper('#swiperMenu', {
         effect: 'coverflow',
         grabCursor: true,
         centeredSlides: true,
@@ -2383,80 +2701,272 @@
     }
 
     // =========================================================================
-    // SIMPLE, LIGHTWEIGHT THREE.JS 3D & CAMERA AR ENGINE
+    // SHARED GLB ASSET PIPELINE (1x DOWNLOAD + 1x DRACO DECODE FOR 3D & AR)
     // =========================================================================
-    let scene, camera, renderer, controls;
-    let arRootGroup;
-    let currentDishId = 'nasi_bakar_roa';
-    let currentARMode = 'simulation';
-    let cameraStream = null;
-    let cvInterval = null;
-    const targetSignatures = {};
+    const DRACO_DECODER_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/';
 
-    function precomputeTargetSignatures() {
-      const c = document.createElement('canvas');
-      c.width = 16;
-      c.height = 16;
-      const ctx = c.getContext('2d');
-      Object.values(MENU_DATA).forEach(item => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          ctx.drawImage(img, 0, 0, 16, 16);
-          targetSignatures[item.id] = Float32Array.from(ctx.getImageData(0, 0, 16, 16).data);
-        };
-        img.src = item.targetImg;
-      });
+    const sharedDracoLoader = new DRACOLoader();
+    sharedDracoLoader.setDecoderPath(DRACO_DECODER_PATH);
+    const sharedGltfLoader = new GLTFLoader();
+    sharedGltfLoader.setDRACOLoader(sharedDracoLoader);
+
+    const rawSceneCache = {};
+    const rawLoadingPromises = {};
+
+    // =========================================================================
+    // ENGINE 1: THREE.JS ORBIT 3D VIEWER (MODE INSPEKSI 360°)
+    // =========================================================================
+    let viewerScene, viewerCamera, viewerRenderer, viewerControls;
+    let viewerRootGroup, shadowPlane;
+    let viewerAnimFrameId = null;
+    const viewerModelCache = {};
+
+    // =========================================================================
+    // ENGINE 2: MINDAR.JS 6-DOF IMAGE TRACKING (MODE KAMERA AR)
+    // =========================================================================
+    let mindarThree = null;
+    let mindarRunning = false;
+    let cameraSessionToken = 0;
+    let activeTrackedDishId = null;
+    const arModelCache = {};
+
+    // Shared Modal State
+    let currentDishId = null;
+    let currentARMode = 'simulation';
+    let viewerLoadToken = 0;
+
+    function createSoftShadowPlane() {
+      const shCanvas = document.createElement('canvas');
+      shCanvas.width = 256;
+      shCanvas.height = 256;
+      const sctx = shCanvas.getContext('2d');
+      const sg = sctx.createRadialGradient(128, 128, 20, 128, 128, 124);
+      sg.addColorStop(0, 'rgba(0,0,0,0.52)');
+      sg.addColorStop(0.65, 'rgba(0,0,0,0.18)');
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      sctx.fillStyle = sg;
+      sctx.fillRect(0, 0, 256, 256);
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.1, 3.1),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCanvas), transparent: true, depthWrite: false })
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = -0.005;
+      return mesh;
     }
 
-    function initThreeScene() {
+    function initThreeViewer() {
       const container = document.getElementById('threeContainer');
-      if (renderer) return;
+      if (viewerRenderer) return;
 
-      scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
-      camera.position.set(0, 2.2, 3.2);
+      viewerScene = new THREE.Scene();
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 480;
+      viewerCamera = new THREE.PerspectiveCamera(36, width / height, 0.05, 100);
+      viewerCamera.position.set(0, 2.35, 3.45);
 
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.shadowMap.enabled = true;
-      container.appendChild(renderer.domElement);
+      viewerRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      viewerRenderer.setSize(width, height);
+      viewerRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      viewerRenderer.outputColorSpace = THREE.SRGBColorSpace;
+      viewerRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+      viewerRenderer.toneMappingExposure = 1.08;
+      viewerRenderer.shadowMap.enabled = true;
+      viewerRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(viewerRenderer.domElement);
 
-      controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.06;
-      controls.autoRotate = true;
-      controls.autoRotateSpeed = 1.4;
-      controls.target.set(0, 0.2, 0);
-      controls.maxPolarAngle = Math.PI / 2 - 0.05;
-      controls.minDistance = 1.8;
-      controls.maxDistance = 5.5;
+      const pmremGenerator = new THREE.PMREMGenerator(viewerRenderer);
+      viewerScene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmremGenerator.dispose();
 
-      scene.add(new THREE.AmbientLight(0xfff5e4, 0.92));
+      viewerControls = new OrbitControls(viewerCamera, viewerRenderer.domElement);
+      viewerControls.enableDamping = true;
+      viewerControls.dampingFactor = 0.06;
+      viewerControls.autoRotate = true;
+      viewerControls.autoRotateSpeed = 1.35;
+      viewerControls.target.set(0, 0.28, 0);
+      viewerControls.maxPolarAngle = Math.PI / 2 - 0.04;
+      viewerControls.minDistance = 1.6;
+      viewerControls.maxDistance = 5.4;
 
-      const dirLight = new THREE.DirectionalLight(0xffe8c8, 1.15);
-      dirLight.position.set(3, 6, 4);
-      dirLight.castShadow = true;
-      scene.add(dirLight);
+      viewerScene.add(new THREE.HemisphereLight(0xfff6e8, 0x3b2a1e, 0.7));
 
-      arRootGroup = new THREE.Group();
-      scene.add(arRootGroup);
+      const keyLight = new THREE.DirectionalLight(0xfff1db, 1.4);
+      keyLight.position.set(3, 5.5, 4);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.bias = -0.0005;
+      viewerScene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffdfb5, 0.6);
+      rimLight.position.set(-3.5, 3.0, -3.0);
+      viewerScene.add(rimLight);
+
+      shadowPlane = createSoftShadowPlane();
+      viewerScene.add(shadowPlane);
+
+      viewerRootGroup = new THREE.Group();
+      viewerScene.add(viewerRootGroup);
 
       window.addEventListener('resize', onWindowResize);
-      (function animate() {
-        requestAnimationFrame(animate);
-        if (controls) controls.update();
-        if (renderer && scene && camera) renderer.render(scene, camera);
-      })();
+    }
+
+    function startViewerLoop() {
+      if (viewerAnimFrameId !== null) return;
+      const animate = () => {
+        viewerAnimFrameId = requestAnimationFrame(animate);
+        if (viewerControls) viewerControls.update();
+        if (viewerRenderer && viewerScene && viewerCamera) {
+          viewerRenderer.render(viewerScene, viewerCamera);
+        }
+      };
+      viewerAnimFrameId = requestAnimationFrame(animate);
+    }
+
+    function stopViewerLoop() {
+      if (viewerAnimFrameId !== null) {
+        cancelAnimationFrame(viewerAnimFrameId);
+        viewerAnimFrameId = null;
+      }
     }
 
     function onWindowResize() {
       const container = document.getElementById('threeContainer');
-      if (!renderer || !container.clientWidth) return;
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      if (!viewerRenderer || !container || !container.clientWidth || !container.clientHeight) return;
+      viewerCamera.aspect = container.clientWidth / container.clientHeight;
+      viewerCamera.updateProjectionMatrix();
+      viewerRenderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function setLoaderVisible(visible, text = 'Memuat model 3D...') {
+      const loaderEl = document.getElementById('arLoader');
+      const textEl = document.getElementById('arLoaderText');
+      if (textEl) textEl.textContent = text;
+      if (loaderEl) loaderEl.classList.toggle('show', visible);
+    }
+
+    function loadRawGltfScene(dishId, onProgress) {
+      if (rawSceneCache[dishId]) {
+        return Promise.resolve(rawSceneCache[dishId]);
+      }
+      if (rawLoadingPromises[dishId]) {
+        return rawLoadingPromises[dishId];
+      }
+      const item = MENU_DATA[dishId];
+      if (!item) {
+        return Promise.reject(new Error(`Menu tidak ditemukan: ${dishId}`));
+      }
+      rawLoadingPromises[dishId] = new Promise((resolve, reject) => {
+        sharedGltfLoader.load(
+          item.modelUrl,
+          (gltf) => {
+            rawSceneCache[dishId] = gltf.scene;
+            delete rawLoadingPromises[dishId];
+            resolve(gltf.scene);
+          },
+          (xhr) => {
+            if (xhr.total > 0 && typeof onProgress === 'function') {
+              const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+              onProgress(pct);
+            }
+          },
+          (err) => {
+            delete rawLoadingPromises[dishId];
+            reject(err);
+          }
+        );
+      });
+      return rawLoadingPromises[dishId];
+    }
+
+    function normalizeGLBForViewer(rawScene) {
+      const cloned = rawScene.clone(true);
+      cloned.traverse(obj => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach(mat => {
+              if ('envMapIntensity' in mat) mat.envMapIntensity = 0.85;
+            });
+          }
+        }
+      });
+
+      cloned.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(cloned);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+
+      const maxHoriz = Math.max(size.x, size.z, 0.001);
+      const scale = 2.2 / maxHoriz;
+
+      const wrapper = new THREE.Group();
+      cloned.position.set(-center.x, -box.min.y, -center.z);
+      wrapper.add(cloned);
+      wrapper.scale.setScalar(scale);
+      wrapper.userData.finalHeight = size.y * scale;
+      return wrapper;
+    }
+
+    function normalizeGLBForAR(rawScene, targetWidth = 0.78) {
+      const cloned = rawScene.clone(true);
+      cloned.traverse(obj => {
+        if (obj.isMesh && obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(mat => {
+            if ('envMapIntensity' in mat) mat.envMapIntensity = 0.9;
+          });
+        }
+      });
+
+      cloned.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(cloned);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+
+      const maxHoriz = Math.max(size.x, size.z, 0.001);
+      const scale = targetWidth / maxHoriz;
+
+      const wrapper = new THREE.Group();
+      cloned.position.set(-center.x, -box.min.y, -center.z);
+      wrapper.add(cloned);
+      wrapper.scale.setScalar(scale);
+
+      // MindAR meletakkan gambar buku menu di bidang XY (+Z tegak lurus keluar kertas).
+      // Putar model glTF (Y-up) sebesar +90° di sumbu X agar piring duduk datar di atas kertas.
+      wrapper.rotation.x = Math.PI / 2;
+      wrapper.position.z = 0.01;
+      return wrapper;
+    }
+
+    async function loadViewerModel(dishId) {
+      if (viewerModelCache[dishId]) return viewerModelCache[dishId];
+      const item = MENU_DATA[dishId];
+      const rawScene = await loadRawGltfScene(dishId, (pct) => {
+        if (currentARMode === 'simulation' && currentDishId === dishId) {
+          setLoaderVisible(true, `Memuat ${item.shortName}... ${pct}%`);
+        }
+      });
+      if (!viewerModelCache[dishId]) {
+        viewerModelCache[dishId] = normalizeGLBForViewer(rawScene);
+      }
+      return viewerModelCache[dishId];
+    }
+
+    async function loadARModel(dishId) {
+      if (arModelCache[dishId]) return arModelCache[dishId];
+      const item = MENU_DATA[dishId];
+      const rawScene = await loadRawGltfScene(dishId, (pct) => {
+        if (currentARMode === 'camera' && activeTrackedDishId === dishId) {
+          setLoaderVisible(true, `Memuat ${item.shortName}... ${pct}%`);
+        }
+      });
+      if (!arModelCache[dishId]) {
+        arModelCache[dishId] = normalizeGLBForAR(rawScene);
+      }
+      return arModelCache[dishId];
     }
 
     function populateCompositionDrawer(item) {
@@ -2473,247 +2983,327 @@
       drawer.classList.toggle('open', next);
     }
 
-    function renderDishInStage(dishId) {
-      if (!arRootGroup) return;
-      while (arRootGroup.children.length > 0) {
-        arRootGroup.remove(arRootGroup.children[0]);
-      }
-
-      if (!dishId || !MENU_DATA[dishId]) {
+    function updateModalHeaderForDish(dishId) {
+      const item = dishId ? MENU_DATA[dishId] : null;
+      if (!item) {
         document.getElementById('arModalDishTitle').textContent = 'Pindai Buku Menu';
         document.getElementById('arModalDishMeta').textContent = '';
         document.getElementById('btnToggleComp').style.display = 'none';
         return;
       }
+      document.getElementById('arModalDishTitle').textContent = item.shortName;
+      document.getElementById('arModalDishMeta').textContent = `${item.price} • ${item.portion}`;
+      document.getElementById('btnToggleComp').style.display = 'inline-block';
+      document.getElementById('tabSimulation').style.display = 'inline-block';
+      populateCompositionDrawer(item);
+    }
+
+    async function renderDishInViewer(dishId) {
+      if (!viewerRootGroup) return;
+      const token = ++viewerLoadToken;
+
+      while (viewerRootGroup.children.length > 0) {
+        viewerRootGroup.remove(viewerRootGroup.children[0]);
+      }
+
+      if (shadowPlane) shadowPlane.visible = Boolean(dishId);
+      updateModalHeaderForDish(dishId);
+
+      if (!dishId || !MENU_DATA[dishId]) {
+        setLoaderVisible(false);
+        return;
+      }
 
       currentDishId = dishId;
       const item = MENU_DATA[dishId];
-      document.getElementById('arModalDishTitle').textContent = item.name;
-      document.getElementById('arModalDishMeta').textContent = `${item.price} • ${item.portion}`;
-      document.getElementById('btnToggleComp').style.display = 'inline-block';
-      populateCompositionDrawer(item);
 
-      if (currentARMode === 'camera') {
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(1.14, 1.18, 48),
-          new THREE.MeshBasicMaterial({ color: 0xc6a15b, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
-        );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.y = 0.01;
-        arRootGroup.add(ring);
+      if (!viewerModelCache[dishId] && !rawSceneCache[dishId]) {
+        setLoaderVisible(true, `Memuat ${item.shortName}...`);
       }
 
-      arRootGroup.add(build3DFoodModel(dishId));
-    }
+      try {
+        const modelGroup = await loadViewerModel(dishId);
+        if (token !== viewerLoadToken || currentARMode !== 'simulation') return;
 
-    function build3DFoodModel(dishId) {
-      const g = new THREE.Group();
-
-      const plate = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.12, 0.88, 0.11, 48),
-        new THREE.MeshStandardMaterial({
-          color: dishId.includes('bakar') ? 0x2e4028 : 0x4b3325,
-          roughness: 0.28,
-          metalness: 0.06
-        })
-      );
-      plate.position.y = 0.055;
-      plate.castShadow = true;
-      plate.receiveShadow = true;
-      g.add(plate);
-
-      const leafLiner = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.9, 0.9, 0.02, 32),
-        new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.65 })
-      );
-      leafLiner.position.y = 0.12;
-      g.add(leafLiner);
-
-      if (dishId === 'nasi_bakar_roa' || dishId === 'nasi_bakar_ayam') {
-        const isRoa = dishId === 'nasi_bakar_roa';
-        const boat = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.36, 0.32, 1.55, 28),
-          new THREE.MeshStandardMaterial({ color: 0x25471c, roughness: 0.58 })
-        );
-        boat.rotation.z = Math.PI / 2;
-        boat.rotation.y = 0.18;
-        boat.scale.set(0.65, 1, 1.05);
-        boat.position.set(0, 0.24, 0.05);
-        g.add(boat);
-
-        const rice = new THREE.Mesh(
-          new THREE.SphereGeometry(0.35, 28, 18),
-          new THREE.MeshStandardMaterial({ color: isRoa ? 0xf3ead8 : 0xf5e1a4, roughness: 0.85 })
-        );
-        rice.scale.set(1.85, 0.52, 0.82);
-        rice.rotation.y = 0.18;
-        rice.position.set(0, 0.34, 0.05);
-        g.add(rice);
-
-        const toppingColor = isRoa ? 0x8b2814 : 0xc67d30;
-        for (let i = 0; i < 24; i++) {
-          const chunk = new THREE.Mesh(
-            new THREE.DodecahedronGeometry(0.06 + (i % 3) * 0.014, 0),
-            new THREE.MeshStandardMaterial({ color: i % 4 === 0 ? 0xb8291d : toppingColor, roughness: 0.68 })
-          );
-          const angle = (i / 24) * Math.PI * 2;
-          chunk.position.set(
-            (Math.cos(angle) * 0.35) + ((i % 5) - 2) * 0.07,
-            0.44 + (i % 3) * 0.02,
-            (Math.sin(angle) * 0.14) + 0.05
-          );
-          g.add(chunk);
+        while (viewerRootGroup.children.length > 0) {
+          viewerRootGroup.remove(viewerRootGroup.children[0]);
         }
+        viewerRootGroup.add(modelGroup);
 
-        const bowl = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.21, 0.16, 0.14, 24),
-          new THREE.MeshStandardMaterial({ color: 0xf5efe6, roughness: 0.25 })
-        );
-        bowl.position.set(0.55, 0.19, -0.45);
-        g.add(bowl);
-
-        const sambal = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.18, 0.18, 0.04, 24),
-          new THREE.MeshStandardMaterial({ color: 0x9c1c10, roughness: 0.45 })
-        );
-        sambal.position.set(0.55, 0.25, -0.45);
-        g.add(sambal);
-      } else {
-        const isBerkat = dishId === 'nasi_berkat';
-        const riceDome = new THREE.Mesh(
-          isBerkat
-            ? new THREE.CylinderGeometry(0.28, 0.38, 0.34, 32)
-            : new THREE.SphereGeometry(0.38, 32, 24),
-          new THREE.MeshStandardMaterial({ color: isBerkat ? 0xf2c230 : 0xfaf6ee, roughness: 0.82 })
-        );
-        if (!isBerkat) riceDome.scale.set(1, 0.72, 1);
-        riceDome.position.set(0, 0.25, 0);
-        g.add(riceDome);
-
-        const sideColors = isBerkat
-          ? [0x6e3b1e, 0x3f7028, 0x9e511b, 0xd9a838, 0x7d4c2a, 0xd87a5d]
-          : [0xc47f2d, 0x8c4215, 0xbfa173, 0xc98b38, 0x366e22, 0xb88642];
-
-        for (let s = 0; s < 6; s++) {
-          const ang = (s / 6) * Math.PI * 2;
-          const sideMound = new THREE.Mesh(
-            new THREE.SphereGeometry(0.19, 18, 14),
-            new THREE.MeshStandardMaterial({ color: sideColors[s], roughness: 0.68 })
-          );
-          sideMound.scale.set(1.15, 0.55, 0.95);
-          sideMound.position.set(Math.cos(ang) * 0.64, 0.2, Math.sin(ang) * 0.64);
-          g.add(sideMound);
+        const targetY = Math.min((modelGroup.userData.finalHeight || 0.6) * 0.42, 0.42);
+        if (viewerCamera && viewerControls) {
+          viewerCamera.position.set(0, 2.35, 3.45);
+          viewerControls.target.set(0, targetY, 0);
+          viewerControls.update();
         }
+        setLoaderVisible(false);
+      } catch (err) {
+        if (token !== viewerLoadToken) return;
+        console.error('Gagal memuat model GLB (Viewer):', err);
+        setLoaderVisible(true, 'Gagal memuat aset 3D. Periksa path file .glb atau koneksi.');
       }
-
-      return g;
     }
 
+    // =========================================================================
+    // MINDAR SETUP & RESILIENT LIFECYCLE
+    // =========================================================================
+    function disposeMindARInstance() {
+      activeTrackedDishId = null;
+      if (mindarThree) {
+        try {
+          if (mindarThree.renderer) mindarThree.renderer.setAnimationLoop(null);
+        } catch (e) { /* noop */ }
+        try {
+          mindarThree.stop();
+        } catch (e) { /* noop */ }
+        try {
+          if (mindarThree.renderer) mindarThree.renderer.dispose();
+        } catch (e) { /* noop */ }
+      }
+      const container = document.getElementById('mindarContainer');
+      if (container) {
+        container.querySelectorAll('video').forEach(v => {
+          if (v.srcObject && typeof v.srcObject.getTracks === 'function') {
+            v.srcObject.getTracks().forEach(t => t.stop());
+            v.srcObject = null;
+          }
+        });
+        container.innerHTML = '';
+      }
+      Object.keys(arModelCache).forEach(k => delete arModelCache[k]);
+      mindarThree = null;
+      mindarRunning = false;
+    }
+
+    function setupMindARInstance() {
+      if (mindarThree) return;
+      const container = document.getElementById('mindarContainer');
+
+      mindarThree = new MindARThree({
+        container,
+        imageTargetSrc: TARGET_MIND_URL,
+        maxTrack: 1,
+        uiLoading: 'no',
+        uiScanning: 'no',
+        uiError: 'no',
+        // One Euro Filter untuk meredam getaran tangan saat memindai buku menu
+        filterMinCF: 0.0001,
+        filterBeta: 0.001
+      });
+
+      const { renderer: arRenderer, scene: arScene } = mindarThree;
+      arRenderer.outputColorSpace = THREE.SRGBColorSpace;
+      arRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+      arRenderer.toneMappingExposure = 1.08;
+
+      const pmrem = new THREE.PMREMGenerator(arRenderer);
+      arScene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+
+      arScene.add(new THREE.HemisphereLight(0xfff6e8, 0x3b2a1e, 0.8));
+
+      const keyLight = new THREE.DirectionalLight(0xfff1db, 1.4);
+      keyLight.position.set(1.5, 2.5, 3.5);
+      arScene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffdfb5, 0.55);
+      rimLight.position.set(-2.0, -1.5, 2.0);
+      arScene.add(rimLight);
+
+      // Daftarkan satu anchor per halaman target di remboelan.mind
+      TARGET_DISH_IDS.forEach((dishId, targetIndex) => {
+        const anchor = mindarThree.addAnchor(targetIndex);
+        let modelAttached = false;
+
+        // Cincin alas emas tipis di atas bidang kertas menu (XY plane)
+        const baseRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.39, 0.41, 48),
+          new THREE.MeshBasicMaterial({
+            color: 0xc6a15b,
+            transparent: true,
+            opacity: 0.78,
+            side: THREE.DoubleSide
+          })
+        );
+        baseRing.position.z = 0.005;
+        anchor.group.add(baseRing);
+
+        anchor.onTargetFound = async () => {
+          const item = MENU_DATA[dishId];
+          if (!item || currentARMode !== 'camera') return;
+
+          activeTrackedDishId = dishId;
+          currentDishId = dishId;
+          updateModalHeaderForDish(dishId);
+          document.getElementById('scanGuide').textContent = `Terkunci di menu: ${item.shortName}`;
+          document.getElementById('arHint').textContent = 'Ketuk "Mode 3D" untuk lepas & putar 360°';
+          document.getElementById('arReticle').classList.remove('show');
+
+          if (!modelAttached) {
+            if (!arModelCache[dishId] && !rawSceneCache[dishId]) {
+              setLoaderVisible(true, `Memuat ${item.shortName}...`);
+            }
+            try {
+              const arModel = await loadARModel(dishId);
+              if (!modelAttached && mindarThree) {
+                anchor.group.add(arModel);
+                modelAttached = true;
+              }
+              if (currentARMode === 'camera' && activeTrackedDishId === dishId) {
+                setLoaderVisible(false);
+              }
+            } catch (err) {
+              console.error(`Gagal memuat model AR (${dishId}):`, err);
+              if (currentARMode === 'camera' && activeTrackedDishId === dishId) {
+                setLoaderVisible(true, 'Gagal memuat model 3D untuk hidangan ini.');
+              }
+            }
+          }
+        };
+
+        anchor.onTargetLost = () => {
+          // Guard: hanya reset HUD jika target yang hilang adalah target yang sedang aktif
+          if (currentARMode === 'camera' && activeTrackedDishId === dishId) {
+            activeTrackedDishId = null;
+            setLoaderVisible(false);
+            document.getElementById('scanGuide').textContent = 'Arahkan kamera ke halaman buku menu';
+            document.getElementById('arHint').textContent = 'Posisikan halaman menu di dalam bingkai';
+            document.getElementById('arReticle').classList.add('show');
+          }
+        };
+      });
+    }
+
+    async function startMindARCamera() {
+      const token = ++cameraSessionToken;
+      const mindarEl = document.getElementById('mindarContainer');
+      const threeEl = document.getElementById('threeContainer');
+      const guide = document.getElementById('scanGuide');
+      const reticle = document.getElementById('arReticle');
+      const hint = document.getElementById('arHint');
+
+      stopViewerLoop();
+      activeTrackedDishId = null;
+      threeEl.style.display = 'none';
+      mindarEl.style.display = 'block';
+
+      guide.classList.add('show');
+      guide.textContent = 'Menyiapkan kamera AR...';
+      hint.textContent = 'Posisikan halaman menu di dalam bingkai';
+      reticle.classList.add('show');
+      setLoaderVisible(true, 'Inisialisasi pelacakan AR...');
+
+      // Tunggu 1 frame agar container memiliki dimensi DOM aktual sebelum MindAR mengukur viewport
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (token !== cameraSessionToken) return;
+
+      try {
+        setupMindARInstance();
+        await mindarThree.start();
+
+        // Guard jika modal sudah ditutup atau user pindah tab saat start() masih berlangsung
+        if (token !== cameraSessionToken || currentARMode !== 'camera') {
+          disposeMindARInstance();
+          return;
+        }
+
+        mindarRunning = true;
+        const { renderer: arRenderer, scene: arScene, camera: arCamera } = mindarThree;
+        arRenderer.setAnimationLoop(() => {
+          arRenderer.render(arScene, arCamera);
+        });
+
+        // Sinkronisasi ulang ukuran setelah transisi scale modal selesai
+        setTimeout(() => {
+          if (mindarRunning) window.dispatchEvent(new Event('resize'));
+        }, 380);
+
+        setLoaderVisible(false);
+        guide.textContent = 'Arahkan kamera ke halaman buku menu';
+      } catch (err) {
+        disposeMindARInstance();
+        if (token !== cameraSessionToken) return;
+        console.error('MindAR gagal dimulai:', err);
+        setLoaderVisible(false);
+        reticle.classList.remove('show');
+        const isInsecure = location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
+        guide.textContent = isInsecure
+          ? 'Kamera AR memerlukan koneksi HTTPS.'
+          : 'Gagal memuat kamera atau file target remboelan.mind.';
+      }
+    }
+
+    function stopMindARCamera() {
+      cameraSessionToken++;
+      activeTrackedDishId = null;
+      if (mindarThree && mindarRunning) {
+        try { mindarThree.renderer.setAnimationLoop(null); } catch (e) { /* noop */ }
+        try { mindarThree.stop(); } catch (e) { /* noop */ }
+        mindarRunning = false;
+      }
+      const mindarEl = document.getElementById('mindarContainer');
+      const threeEl = document.getElementById('threeContainer');
+      if (mindarEl) mindarEl.style.display = 'none';
+      if (threeEl) threeEl.style.display = 'block';
+    }
+
+    // =========================================================================
+    // MODAL CONTROLS
+    // =========================================================================
     function openARModal(dishId, mode = 'simulation', openComposition = false) {
       document.getElementById('arModalBackdrop').classList.add('open');
       const mbn = document.getElementById('mobileBottomNav');
       if (mbn) mbn.classList.add('hidden-modal');
-      initThreeScene();
-      setTimeout(onWindowResize, 50);
+
       currentDishId = dishId;
       document.getElementById('tabSimulation').style.display = dishId ? 'inline-block' : 'none';
+      updateModalHeaderForDish(dishId);
       switchARMode(mode);
       toggleCompDrawer(Boolean(dishId && openComposition));
     }
 
     function closeARModal() {
-      stopLiveCamera();
+      viewerLoadToken++;
+      setLoaderVisible(false);
+      stopMindARCamera();
+      stopViewerLoop();
       toggleCompDrawer(false);
       document.getElementById('arModalBackdrop').classList.remove('open');
       const mbn = document.getElementById('mobileBottomNav');
       if (mbn) mbn.classList.remove('hidden-modal');
     }
 
-    async function switchARMode(mode) {
+    function switchARMode(mode) {
       currentARMode = mode;
       document.getElementById('tabSimulation').classList.toggle('active', mode === 'simulation');
       document.getElementById('tabCamera').classList.toggle('active', mode === 'camera');
-      const video = document.getElementById('cameraVideo');
+
       const guide = document.getElementById('scanGuide');
+      const reticle = document.getElementById('arReticle');
+      const hint = document.getElementById('arHint');
 
       if (mode === 'camera') {
-        guide.classList.add('show');
-        try {
-          cameraStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: 'environment' } },
-            audio: false
-          });
-          video.srcObject = cameraStream;
-          video.style.display = 'block';
-          guide.textContent = currentDishId
-            ? 'Arahkan kamera ke permukaan meja atau buku menu'
-            : 'Arahkan kamera ke foto hidangan di buku menu';
-          if (!currentDishId) startLiveImageTracking();
-        } catch (err) {
-          guide.textContent = 'Kamera tidak aktif';
-          if (currentDishId) {
-            setTimeout(() => switchARMode('simulation'), 800);
-            return;
-          }
-        }
+        startMindARCamera();
       } else {
-        stopLiveCamera();
-        video.style.display = 'none';
+        stopMindARCamera();
         guide.classList.remove('show');
-      }
-
-      renderDishInStage(currentDishId);
-      if (camera && controls) {
-        camera.position.set(0, 2.2, 3.2);
-        controls.target.set(0, 0.2, 0);
-        controls.update();
-      }
-    }
-
-    function startLiveImageTracking() {
-      if (cvInterval) clearInterval(cvInterval);
-      const video = document.getElementById('cameraVideo');
-      const cvCanvas = document.getElementById('cvCanvas');
-      const ctx = cvCanvas.getContext('2d');
-
-      cvInterval = setInterval(() => {
-        if (!video.videoWidth) return;
-        const size = Math.min(video.videoWidth, video.videoHeight) * 0.55;
-        ctx.drawImage(video, (video.videoWidth - size) / 2, (video.videoHeight - size) / 2, size, size, 0, 0, 16, 16);
-        const frameData = ctx.getImageData(0, 0, 16, 16).data;
-
-        let bestId = null, bestScore = -1;
-        for (const [id, sig] of Object.entries(targetSignatures)) {
-          let diff = 0;
-          for (let i = 0; i < sig.length; i += 4) {
-            diff += Math.abs(frameData[i] - sig[i]) + Math.abs(frameData[i + 1] - sig[i + 1]) + Math.abs(frameData[i + 2] - sig[i + 2]);
-          }
-          const score = 1 - (diff / (16 * 16 * 3 * 255));
-          if (score > bestScore) { bestScore = score; bestId = id; }
-        }
-
-        if (bestId && Math.round(bestScore * 100) >= 76 && bestId !== currentDishId) {
-          document.getElementById('tabSimulation').style.display = 'inline-block';
-          document.getElementById('scanGuide').textContent = `${MENU_DATA[bestId].name}`;
-          renderDishInStage(bestId);
-        }
-      }, 350);
-    }
-
-    function stopLiveCamera() {
-      if (cvInterval) { clearInterval(cvInterval); cvInterval = null; }
-      if (cameraStream) {
-        cameraStream.getTracks().forEach(t => t.stop());
-        cameraStream = null;
+        reticle.classList.remove('show');
+        hint.textContent = 'Geser untuk putar 360°';
+        initThreeViewer();
+        startViewerLoop();
+        setTimeout(onWindowResize, 60);
+        renderDishInViewer(currentDishId);
       }
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      renderSignatureCards();
-      initRemboelanGallery();
-      initScrollAnimations();
-      precomputeTargetSignatures();
-    });
+    window.openARModal = openARModal;
+    window.closeARModal = closeARModal;
+    window.switchARMode = switchARMode;
+    window.toggleCompDrawer = toggleCompDrawer;
+
+    renderSignatureCards();
+    initRemboelanGallery();
+    initScrollAnimations();
   </script>
 </body>
 </html>
